@@ -5,7 +5,8 @@ import { calculateSM2, parseCardsInput } from './utils';
 import { extractTextFromPDF } from './pdfHelper';
 import { StudyView, QuizView } from './StudyViews';
 import { LeaderboardView } from './LeaderboardView';
-import { Plus, BookOpen, Brain, Trophy, Upload, ArrowLeft, Trash2 } from 'lucide-react';
+import { Plus, BookOpen, Brain, Trophy, Upload, ArrowLeft, Trash2, QrCode, Download, X } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 
 export default function App() {
   const [view, setView] = useState('home');
@@ -17,6 +18,7 @@ export default function App() {
   const [rawInput, setRawInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loadingPdf, setLoadingPdf] = useState(false);
+  const [showQR, setShowQR] = useState(false);
   const fileRef = useRef(null);
 
   const decks = useLiveQuery(() => db.decks.orderBy('createdAt').reverse().toArray(), []) || [];
@@ -132,6 +134,18 @@ export default function App() {
     reader.readAsText(file);
   }
 
+  async function handleExportDeck(deck) {
+    const cards = await db.cards.where("deckId").equals(deck.id).toArray();
+    const payload = cards.map(({ question, answer, explanation, type }) => ({ question, answer, explanation, type }));
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${deck.subject}_${deck.title}.json`.replace(/[^a-z0-9._-]/gi, "_");
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleDeleteDeck(id, title) {
     if (!window.confirm(`Delete "${title}" and all its cards? This cannot be undone.`)) return;
     await db.cards.where('deckId').equals(id).delete();
@@ -147,6 +161,13 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 max-w-md mx-auto">
       <header className="flex items-center justify-between mb-6 pt-2">
         <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowQR(true)}
+              title="Share App QR"
+              className="flex items-center justify-center bg-slate-900 border border-slate-800 hover:border-indigo-500 text-slate-300 p-2 rounded-xl"
+            >
+              <QrCode className="w-4 h-4" />
+            </button>
           <Brain className="text-indigo-400 w-7 h-7" />
           <h1 className="text-xl font-bold tracking-tight">OfflineReview</h1>
         </div>
@@ -174,6 +195,23 @@ export default function App() {
           </button>
         )}
       </header>
+
+      {showQR && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-xs w-full text-center space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">Share OfflineReview</span>
+              <button onClick={() => setShowQR(false)} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="bg-white p-4 rounded-2xl inline-block mx-auto">
+              <QRCodeSVG value={window.location.origin} size={180} />
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Scan with your phone camera to open in Chrome/Safari, then tap <strong>Add to Home Screen</strong> to use 100% offline!
+            </p>
+          </div>
+        </div>
+      )}
 
       {view === 'home' && (
         <>
@@ -224,9 +262,14 @@ export default function App() {
                       </span>
                       <h2 className="text-base font-bold">{deck.title}</h2>
                     </div>
-                    <button onClick={() => handleDeleteDeck(deck.id, deck.title)} className="text-slate-600 hover:text-rose-400">
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleExportDeck(deck)} title="Export Deck JSON" className="text-slate-500 hover:text-indigo-400">
+                        <Download className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => handleDeleteDeck(deck.id, deck.title)} title="Delete Deck" className="text-slate-600 hover:text-rose-400">
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
