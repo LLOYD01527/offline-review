@@ -204,7 +204,7 @@ export default function App() {
               <button onClick={() => setShowQR(false)} className="text-slate-400 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
             <div className="bg-white p-4 rounded-2xl inline-block mx-auto">
-              <QRCodeSVG value={window.location.origin} size={180} />
+              <QRCodeSVG value="https://offline-review.vercel.app" size={180} />
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               Scan with your phone camera to open in Chrome/Safari, then tap <strong>Add to Home Screen</strong> to use 100% offline!
